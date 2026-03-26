@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Élelmiszer Adalékanyagok és E-számok Kisokos</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f8fafc; }
+        .fade-in { animation: fadeIn 0.4s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // Adatbázis a feltöltött dokumentumok alapján
+        const additivesData = [
+            { eNumber: 'E100', name: 'Kurkumin', category: 'Színezék', origin: 'Természetes', risk: 'Biztonságos', desc: 'Sárga-narancssárga színezék, a kurkuma fő hatóanyaga.' },
+            { eNumber: 'E102', name: 'Tartrazin', category: 'Színezék', origin: 'Mesterséges', risk: 'Veszélyes', desc: 'Sárga színezék. Gyermekeknél hiperaktivitást és figyelemzavart okozhat, asztmásoknál allergiás reakciót válthat ki.' },
+            { eNumber: 'E104', name: 'Kinolinsárga', category: 'Színezék', origin: 'Mesterséges', risk: 'Veszélyes', desc: 'Sárga színezék. Szintén hozzájárulhat a gyermekek hiperaktivitásához.' },
+            { eNumber: 'E110', name: 'Narancssárga S', category: 'Színezék', origin: 'Mesterséges', risk: 'Veszélyes', desc: 'Allergiás reakciókat és hiperaktivitást okozhat.' },
+            { eNumber: 'E122', name: 'Azorubin / Karmazsin', category: 'Színezék', origin: 'Mesterséges', risk: 'Veszélyes', desc: 'Pirosas színezék. Asztmásoknál kockázatos, gyermekeknél hiperaktivitást okozhat.' },
+            { eNumber: 'E124', name: 'Ponszó 4R', category: 'Színezék', origin: 'Mesterséges', risk: 'Veszélyes', desc: 'Élénkpiros színezék. Rákkeltő gyanújú és hiperaktivitást okoz.' },
+            { eNumber: 'E140', name: 'Klorofill', category: 'Színezék', origin: 'Természetes', risk: 'Biztonságos', desc: 'Zöld színezék, növényekből (pl. spenót) kivonva.' },
+            { eNumber: 'E150a', name: 'Karamell', category: 'Színezék', origin: 'Természetes eredetű', risk: 'Biztonságos', desc: 'Barna színezék, hevített cukorból állítják elő.' },
+            { eNumber: 'E162', name: 'Céklavörös', category: 'Színezék', origin: 'Természetes', risk: 'Biztonságos', desc: 'Céklából kivont természetes piros színezék.' },
+            { eNumber: 'E173', name: 'Alumínium', category: 'Színezék', origin: 'Mesterséges', risk: 'Veszélyes', desc: 'Ezüstszürke felületi színezék. Összefüggésbe hozható az Alzheimer-kórral és idegi károsodással.' },
+            { eNumber: 'E200', name: 'Szorbinsav', category: 'Tartósítószer', origin: 'Természetes eredetű', risk: 'Biztonságos', desc: 'Gátolja a penész- és élesztőgombák szaporodását. Ártalmatlan.' },
+            { eNumber: 'E211', name: 'Nátrium-benzoát', category: 'Tartósítószer', origin: 'Mesterséges', risk: 'Kockázatos', desc: 'C-vitaminnal (E300) találkozva rákkeltő benzol képződhet belőle. Allergiát, asztmát válthat ki.' },
+            { eNumber: 'E220', name: 'Kén-dioxid', category: 'Tartósítószer', origin: 'Mesterséges', risk: 'Kockázatos', desc: 'Gátolja a B-vitamin felszívódását, allergiás reakciókat (fejfájás, asztma) okozhat. Borokban, aszalt gyümölcsökben gyakori.' },
+            { eNumber: 'E250', name: 'Nátrium-nitrit', category: 'Tartósítószer', origin: 'Mesterséges', risk: 'Veszélyes', desc: 'Húskészítményekben (pl. virsli, szalámi) használják. A szervezetben rákkeltő nitrózaminokká alakulhat.' },
+            { eNumber: 'E300', name: 'Aszkorbinsav (C-vitamin)', category: 'Antioxidáns', origin: 'Természetes', risk: 'Biztonságos', desc: 'Megakadályozza a barnulást, javítja a tészták minőségét. Teljesen biztonságos.' },
+            { eNumber: 'E306', name: 'Tokoferolok (E-vitamin)', category: 'Antioxidáns', origin: 'Természetes', risk: 'Biztonságos', desc: 'Növényi olajokból kivont antioxidáns, védi a zsírokat az avasodástól.' },
+            { eNumber: 'E407', name: 'Karragén', category: 'Sűrítőanyag / Zselésítő', origin: 'Természetes', risk: 'Veszélyes', desc: 'Vörösmoszatból kivont anyag. Gyulladáskeltő hatása miatt fekélyes bélbetegségeket okozhat.' },
+            { eNumber: 'E420', name: 'Szorbit', category: 'Édesítőszer', origin: 'Természetes eredetű', risk: 'Kockázatos', desc: 'Cukoralkohol. Nagyobb mennyiségben puffadást, hasmenést okoz.' },
+            { eNumber: 'E621', name: 'Nátrium-glutamát', category: 'Ízfokozó', origin: 'Mesterséges', risk: 'Kockázatos', desc: 'Az "umami" íz felelőse (levesporok, chips). Érzékenyeknél "kínai étterem szindrómát" (fejfájás, zsibbadás, hányinger) okozhat.' },
+            { eNumber: 'E951', name: 'Aszpartám', category: 'Édesítőszer', origin: 'Mesterséges', risk: 'Kockázatos', desc: 'Intenzív édesítő. Fenilketonuriában szenvedők számára tilos! Sok vitát kiváltó, csökkentett energiatartalmú italokban gyakori.' },
+            { eNumber: 'E954', name: 'Szacharin', category: 'Édesítőszer', origin: 'Mesterséges', risk: 'Kockázatos', desc: 'Az egyik legrégebbi mesterséges édesítő. Állatkísérletekben hólyagrákot okozott nagy dózisban, bár embereknél ezt nem bizonyították egyértelműen.' },
+            { eNumber: 'E960', name: 'Szteviol-glikozidok', category: 'Édesítőszer', origin: 'Természetes', risk: 'Biztonságos', desc: 'Sztívia növényből kivont édesítőszer. Energiamentes és biztonságos.' },
+            { eNumber: 'E967', name: 'Xilit', category: 'Édesítőszer', origin: 'Természetes eredetű', risk: 'Biztonságos', desc: 'Cukoralkohol (nyírfacukor). Fogbarát, de nagy mennyiségben hashajtó hatású. Kutyákra halálosan mérgező!' }
+        ];
+
+        // Icons as inline components for stability
+        const SearchIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>;
+        const AlertTriangleIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>;
+        const ShieldCheckIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg>;
+        const InfoIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>;
+        const BeakerIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 3h15"></path><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"></path><path d="M6 14h12"></path></svg>;
+        const HelpCircleIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>;
+
+        const RiskBadge = ({ risk }) => {
+            const colors = {
+                'Biztonságos': 'bg-green-100 text-green-800 border-green-200',
+                'Kockázatos': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+                'Veszélyes': 'bg-red-100 text-red-800 border-red-200'
+            };
+            return (
+                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${colors[risk] || 'bg-gray-100'}`}>
+                    {risk}
+                </span>
+            );
+        };
+
+        const ENumberCard = ({ item }) => (
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition-shadow">
+                <div className="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 className="text-lg font-bold text-gray-900">{item.eNumber} - {item.name}</h3>
+                        <p className="text-sm text-gray-500 font-medium">{item.category} • {item.origin}</p>
+                    </div>
+                    <RiskBadge risk={item.risk} />
+                </div>
+                <p className="text-gray-600 text-sm leading-relaxed">{item.desc}</p>
+            </div>
+        );
+
+        const quizQuestions = [
+            {
+                question: "Melyik E-szám tartomány jelöli a színezékeket?",
+                options: ["E100 - E199", "E200 - E299", "E400 - E499", "E600 - E699"],
+                answer: "E100 - E199",
+                explanation: "Helyes! Az E100 és E199 közötti számok a színezékeket jelölik."
+            },
+            {
+                question: "Mi a fő funkciója az E200-as tartományba tartozó adalékanyagoknak?",
+                options: ["Édesítés", "Tartósítás", "Ízfokozás", "Sűrítés"],
+                answer: "Tartósítás",
+                explanation: "Így van! Ezek gátolják a mikroorganizmusok szaporodását (pl. a szorbinsav és a nitritek)."
+            },
+            {
+                question: "Melyik állítás igaz a 'Southampton hatosra'?",
+                options: ["Biztonságos, természetes antioxidánsok.", "Gyermekeknél hiperaktivitást és figyelemzavart okozhatnak.", "Kizárólag húsipari termékekben használják őket.", "Mesterséges édesítőszerek."],
+                answer: "Gyermekeknél hiperaktivitást és figyelemzavart okozhatnak.",
+                explanation: "Pontosan! Ide tartozik többek között a Tartrazin (E102) és a Ponszó 4R (E124) színezék is."
+            },
+            {
+                question: "Milyen adalékanyag az aszpartám (E951)?",
+                options: ["Természetes színezék", "Ízfokozó", "Mesterséges édesítőszer", "Zselésítőanyag"],
+                answer: "Mesterséges édesítőszer",
+                explanation: "Helyes! Nagyon elterjedt édesítő, de fenilketonuriában szenvedők számára tilos a fogyasztása."
+            },
+            {
+                question: "Miért lehet kockázatos a nátrium-glutamát (E621) fogyasztása?",
+                options: ["Mert rákkeltő nitrózaminokká alakul.", "Mert az arra érzékenyeknél 'kínai étterem szindrómát' (fejfájás, zsibbadás) okozhat.", "Mert tönkreteszi a fogzománcot.", "Mert súlyos asztmát okoz mindenkinél."],
+                answer: "Mert az arra érzékenyeknél 'kínai étterem szindrómát' (fejfájás, zsibbadás) okozhat.",
+                explanation: "Így van! Bár sokaknak ártalmatlan, az érzékenyebbeknél nagyon is kellemetlen tüneteket válthat ki ez az ízfokozó."
+            }
+        ];
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('search');
+            const [searchTerm, setSearchTerm] = useState('');
+            const [filterCategory, setFilterCategory] = useState('');
+            const [filterRisk, setFilterRisk] = useState('');
+
+            // Kvíz állapotok (state-ek)
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showScore, setShowScore] = useState(false);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+
+            const filteredAdditives = useMemo(() => {
+                return additivesData.filter(item => {
+                    const matchesSearch = item.eNumber.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                          item.desc.toLowerCase().includes(searchTerm.toLowerCase());
+                    const matchesCategory = filterCategory ? item.category === filterCategory : true;
+                    const matchesRisk = filterRisk ? item.risk === filterRisk : true;
+                    return matchesSearch && matchesCategory && matchesRisk;
+                });
+            }, [searchTerm, filterCategory, filterRisk]);
+
+            const categories = [...new Set(additivesData.map(i => i.category))];
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    {/* Header */}
+                    <header className="bg-emerald-700 text-white shadow-lg sticky top-0 z-10">
+                        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                            <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                                <div className="flex items-center gap-2">
+                                    <BeakerIcon />
+                                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Adalékanyag Kisokos</h1>
+                                </div>
+                                <nav className="flex bg-emerald-800/50 p-1 rounded-lg">
+                                    <button 
+                                        onClick={() => setActiveTab('search')}
+                                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'search' ? 'bg-white text-emerald-800 shadow-sm' : 'text-emerald-100 hover:bg-emerald-600'}`}
+                                    >
+                                        E-szám Kereső
+                                    </button>
+                                    <button 
+                                        onClick={() => setActiveTab('guide')}
+                                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'guide' ? 'bg-white text-emerald-800 shadow-sm' : 'text-emerald-100 hover:bg-emerald-600'}`}
+                                    >
+                                        Csoportok
+                                    </button>
+                                    <button 
+                                        onClick={() => setActiveTab('risks')}
+                                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-1 ${activeTab === 'risks' ? 'bg-red-50 text-red-700 shadow-sm' : 'text-emerald-100 hover:bg-emerald-600'}`}
+                                    >
+                                        Veszélyek
+                                    </button>
+                                    <button 
+                                        onClick={() => setActiveTab('quiz')}
+                                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-1 ${activeTab === 'quiz' ? 'bg-indigo-50 text-indigo-700 shadow-sm' : 'text-emerald-100 hover:bg-emerald-600'}`}
+                                    >
+                                        <HelpCircleIcon /> Kvíz
+                                    </button>
+                                </nav>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Content */}
+                    <main className="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full fade-in">
+                        
+                        {/* TAB: SEARCH */}
+                        {activeTab === 'search' && (
+                            <div className="space-y-6">
+                                <div className="relative h-64 sm:h-80 rounded-2xl overflow-hidden mb-8 shadow-md">
+                                    <img src="https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1200&q=80" alt="" className="w-full h-full object-cover" onError={(e) => e.target.style.display='none'} />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/40 to-transparent flex flex-col justify-end p-6 sm:p-10 text-white">
+                                        <h2 className="text-3xl sm:text-4xl font-extrabold mb-3 text-white">Milyen E-szám van az ételben?</h2>
+                                        <p className="max-w-2xl text-gray-200">
+                                            Keresd meg az élelmiszerek címkéjén található adalékanyagokat! Nem minden E-szám jelent veszélyt: az "E" csupán annyit tesz, hogy Európában engedélyezett, bevizsgált anyag.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Filters */}
+                                <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-gray-100 mb-8">
+                                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                                        <div className="md:col-span-6 relative">
+                                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                                                <SearchIcon />
+                                            </div>
+                                            <input 
+                                                type="text" 
+                                                placeholder="Keresés (pl. E102, Tartrazin, színezék...)" 
+                                                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                                                value={searchTerm}
+                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="md:col-span-3">
+                                            <select 
+                                                className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                                                value={filterCategory}
+                                                onChange={(e) => setFilterCategory(e.target.value)}
+                                            >
+                                                <option value="">Minden kategória</option>
+                                                {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                                            </select>
+                                        </div>
+                                        <div className="md:col-span-3">
+                                            <select 
+                                                className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                                                value={filterRisk}
+                                                onChange={(e) => setFilterRisk(e.target.value)}
+                                            >
+                                                <option value="">Minden kockázat</option>
+                                                <option value="Biztonságos">Biztonságos</option>
+                                                <option value="Kockázatos">Kockázatos</option>
+                                                <option value="Veszélyes">Veszélyes</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Results Grid */}
+                                {filteredAdditives.length > 0 ? (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {filteredAdditives.map(item => (
+                                            <ENumberCard key={item.eNumber} item={item} />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-12 bg-white rounded-xl border border-gray-100">
+                                        <InfoIcon className="mx-auto h-12 w-12 text-gray-400 mb-3" />
+                                        <p className="text-gray-500 text-lg">Nincs találat a megadott feltételekkel.</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* TAB: GUIDE (Csoportok) */}
+                        {activeTab === 'guide' && (
+                            <div className="space-y-8 fade-in">
+                                <div className="relative h-48 sm:h-64 rounded-2xl overflow-hidden mb-8 shadow-md">
+                                    <img src="https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=1200&q=80" alt="" className="w-full h-full object-cover" onError={(e) => e.target.style.display='none'} />
+                                    <div className="absolute inset-0 bg-black/60 flex flex-col justify-center items-center p-6 text-white text-center">
+                                        <h2 className="text-3xl sm:text-4xl font-extrabold mb-4 text-white">Hogyan csoportosítjuk az E-számokat?</h2>
+                                        <p className="max-w-2xl text-gray-200">
+                                            Az E-számokat a funkciójuk alapján számtartományokra osztották, így a szám első számjegye elárulja, hogy mire való az adott anyag.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-yellow-400">
+                                        <h3 className="text-xl font-bold mb-2">E100 – E199: Színezékek</h3>
+                                        <p className="text-gray-600 text-sm">Céljuk az élelmiszer színének kialakítása vagy visszaállítása, hogy vonzóbb és étvágygerjesztőbb legyen. Lehetnek természetesek (pl. céklavörös) vagy mesterségesek (melyek közül több gyerekeknél hiperaktivitást okozhat).</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-blue-400">
+                                        <h3 className="text-xl font-bold mb-2">E200 – E299: Tartósítószerek</h3>
+                                        <p className="text-gray-600 text-sm">A mikroorganizmusok (baktériumok, penész, élesztő) szaporodásának gátlása és az eltarthatóság növelése a feladatuk. Ide tartoznak a biztonságos szorbátok és a sokkal vitatottabb nitrites pácsók is.</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-green-400">
+                                        <h3 className="text-xl font-bold mb-2">E300 – E399: Antioxidánsok</h3>
+                                        <p className="text-gray-600 text-sm">Megakadályozzák az élelmiszerek oxigén hatására történő romlását (pl. avasodás, barnulás). Tipikus példája a teljesen ártalmatlan aszkorbinsav (C-vitamin).</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-purple-400">
+                                        <h3 className="text-xl font-bold mb-2">E400 – E499: Sűrítők, emulgeálószerek</h3>
+                                        <p className="text-gray-600 text-sm">A megfelelő állagért (pl. fagylalt, joghurt) felelnek. Az emulgeálók lehetővé teszik a víz és az olaj elkeveredését. Többségük természetes eredetű (pl. pektin, szentjánoskenyérmag-liszt), de túlzott fogyasztásuk felboríthatja a bélflórát.</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-red-400">
+                                        <h3 className="text-xl font-bold mb-2">E600 – E699: Ízfokozók</h3>
+                                        <p className="text-gray-600 text-sm">Felerősítik vagy módosítják az élelmiszer eredeti ízét, növelik az élvezeti értéket. A legismertebb a nátrium-glutamát (E621), mely arra érzékenyeknél fejfájást, zsibbadást okozhat.</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-l-4 border-l-pink-400">
+                                        <h3 className="text-xl font-bold mb-2">E900 – E999: Édesítőszerek</h3>
+                                        <p className="text-gray-600 text-sm">A cukor helyettesítésére szolgálnak. Vannak köztük cukoralkoholok (xilit, eritrit) és mesterséges, intenzív édesítők (aszpartám, szacharin). Utóbbiak biztonságossága folyamatos viták tárgya.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB: RISKS (Veszélyek) */}
+                        {activeTab === 'risks' && (
+                            <div className="space-y-8 fade-in">
+                                <div className="text-center mb-8">
+                                    <div className="inline-flex items-center justify-center p-3 bg-red-100 rounded-full text-red-600 mb-4">
+                                        <AlertTriangleIcon size={32} />
+                                    </div>
+                                    <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Kiemelten Kockázatos Adalékanyagok</h2>
+                                    <p className="text-gray-600 max-w-2xl mx-auto">
+                                        Bár a forgalomban lévő adalékanyagokat hatóságok ellenőrzik, bizonyos E-számok fogyasztását érdemes kerülni vagy minimalizálni az egészségügyi kockázatok miatt.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-6">
+                                    {/* Hiperaktivitást okozó színezékek */}
+                                    <div className="bg-red-50 rounded-2xl border border-red-200 overflow-hidden flex flex-col md:flex-row">
+                                        <div className="md:w-1/3">
+                                            <img src="https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?auto=format&fit=crop&w=600&q=80" alt="" className="w-full h-full object-cover min-h-[200px]" onError={(e) => e.target.style.display='none'} />
+                                        </div>
+                                        <div className="md:w-2/3">
+                                            <div className="bg-red-600 text-white px-6 py-4">
+                                                <h3 className="text-xl font-bold flex items-center gap-2">
+                                                    <AlertTriangleIcon /> A "Southampton hatos" (Színezékek)
+                                                </h3>
+                                            </div>
+                                            <div className="p-6">
+                                                <p className="text-gray-800 mb-4 font-medium">
+                                                    Az Európai Unió szabályozása alapján hat mesterséges színezék csomagolásán kötelező feltüntetni: <strong className="text-red-700">"A gyermekek tevékenységére és figyelmére káros hatást gyakorolhat"</strong>. Ezek hiperaktivitást és figyelemzavart okozhatnak:
+                                                </p>
+                                                <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                                                    <li className="bg-white p-3 rounded shadow-sm border border-red-100 font-bold text-center">E102 - Tartrazin</li>
+                                                    <li className="bg-white p-3 rounded shadow-sm border border-red-100 font-bold text-center">E104 - Kinolinsárga</li>
+                                                    <li className="bg-white p-3 rounded shadow-sm border border-red-100 font-bold text-center">E110 - Narancssárga S</li>
+                                                    <li className="bg-white p-3 rounded shadow-sm border border-red-100 font-bold text-center">E122 - Azorubin</li>
+                                                    <li className="bg-white p-3 rounded shadow-sm border border-red-100 font-bold text-center">E124 - Ponszó 4R</li>
+                                                    <li className="bg-white p-3 rounded shadow-sm border border-red-100 font-bold text-center">E129 - Alluravörös AC</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Húsipari adalékok */}
+                                    <div className="bg-orange-50 rounded-2xl border border-orange-200 overflow-hidden flex flex-col md:flex-row-reverse">
+                                        <div className="md:w-1/3">
+                                            <img src="https://images.unsplash.com/photo-1628268909376-e8c44bb3153f?auto=format&fit=crop&w=600&q=80" alt="" className="w-full h-full object-cover min-h-[200px]" onError={(e) => e.target.style.display='none'} />
+                                        </div>
+                                        <div className="md:w-2/3">
+                                            <div className="bg-orange-600 text-white px-6 py-4">
+                                                <h3 className="text-xl font-bold flex items-center gap-2">
+                                                    Nitritek és Nitrátok (E249 – E252)
+                                                </h3>
+                                            </div>
+                                            <div className="p-6">
+                                                <p className="text-gray-800">
+                                                    Gyakran használják húsipari termékekben (felvágottak, virslik, kolbászok) a botulizmus baktérium gátlására és a hús piros színének megőrzésére. 
+                                                </p>
+                                                <p className="mt-2 text-gray-800">
+                                                    <strong>Kockázat:</strong> A gyomorban lévő savas közegben és hőhatásra (pl. szalonna sütése) <span className="font-bold text-red-600">rákkeltő nitrózaminokká</span> alakulhatnak. Gyermekeknek és állapotos nőknek kifejezetten ellenjavallt a túlzott fogyasztásuk.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Egyéb veszélyesek */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-t-4 border-t-yellow-500">
+                                            <h4 className="text-lg font-bold mb-2">E407 - Karragén</h4>
+                                            <p className="text-gray-600 text-sm">Vörösmoszatból kivont sűrítőanyag, amit tejszínekben, növényi tejekben, felvágottakban használnak. Kutatások szerint gyulladáskeltő hatása lehet a belekben, fekélyes vastagbélgyulladást okozhat.</p>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-t-4 border-t-yellow-500">
+                                            <h4 className="text-lg font-bold mb-2">E951 - Aszpartám</h4>
+                                            <p className="text-gray-600 text-sm">Rendkívül elterjedt édesítőszer ("Zero", "Light" italok). Bár hivatalosan az előírt mennyiségben biztonságosnak tartják, lebontása során metanol (faszesz) keletkezik. Fenilketonuriában szenvedők nem fogyaszthatják!</p>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-t-4 border-t-yellow-500">
+                                            <h4 className="text-lg font-bold mb-2">E210-E213 - Benzoesav</h4>
+                                            <p className="text-gray-600 text-sm">Tartósítószerek, melyek asztmát, csalánkiütést válthatnak ki. C-vitaminnal (E300) együttesen jelenlévő üdítőkben mérgező benzol vegyület keletkezhet belőlük.</p>
+                                        </div>
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-t-4 border-t-yellow-500">
+                                            <h4 className="text-lg font-bold mb-2">E621 - Nátrium-glutamát</h4>
+                                            <p className="text-gray-600 text-sm">Ízfokozó (sós ropogtatnivalók, leveskockák). Bár önmagában ártalmatlan a legtöbb embernek, az arra érzékenyeknél fejfájást, szívdobogást, mellkasi fájdalmat okozhat ("Kínai étterem szindróma").</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB: QUIZ */}
+                        {activeTab === 'quiz' && (
+                            <div className="space-y-8 fade-in max-w-3xl mx-auto">
+                                <div className="relative h-48 sm:h-56 rounded-2xl overflow-hidden mb-8 shadow-md">
+                                    <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=1000&q=80" alt="" className="w-full h-full object-cover" onError={(e) => e.target.style.display='none'} />
+                                    <div className="absolute inset-0 bg-indigo-900/70 flex flex-col justify-center items-center p-6 text-center">
+                                        <div className="inline-flex items-center justify-center p-3 bg-white/20 rounded-full text-white mb-4 backdrop-blur-sm">
+                                            <HelpCircleIcon />
+                                        </div>
+                                        <h2 className="text-3xl font-extrabold text-white mb-2">Teszteld a tudásod!</h2>
+                                        <p className="text-indigo-100 max-w-xl">
+                                            Vajon mennyire ismered már az élelmiszer-adalékanyagokat? Válaszolj az alábbi kérdésekre, és derítsd ki!
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white p-6 md:p-10 rounded-2xl shadow-sm border border-gray-200">
+                                    {showScore ? (
+                                        <div className="text-center py-8 fade-in">
+                                            <h3 className="text-3xl font-bold text-gray-900 mb-4">Kvíz vége!</h3>
+                                            <p className="text-xl text-gray-600 mb-8">
+                                                Eredményed: <span className="font-extrabold text-indigo-600 text-2xl">{score}</span> / {quizQuestions.length}
+                                            </p>
+                                            <button 
+                                                onClick={() => {
+                                                    setCurrentQuestion(0);
+                                                    setScore(0);
+                                                    setShowScore(false);
+                                                    setSelectedAnswer(null);
+                                                }}
+                                                className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors"
+                                            >
+                                                Újra megpróbálom
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="fade-in">
+                                            <div className="flex justify-between items-center mb-6">
+                                                <span className="text-sm font-bold text-gray-400 uppercase tracking-wider">
+                                                    Kérdés {currentQuestion + 1} / {quizQuestions.length}
+                                                </span>
+                                                <span className="text-sm font-bold text-indigo-600">
+                                                    Pontszám: {score}
+                                                </span>
+                                            </div>
+                                            <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-8 leading-relaxed">
+                                                {quizQuestions[currentQuestion].question}
+                                            </h3>
+                                            
+                                            <div className="space-y-3 mb-8">
+                                                {quizQuestions[currentQuestion].options.map((option, index) => {
+                                                    const isSelected = selectedAnswer === option;
+                                                    const isCorrectAnswer = option === quizQuestions[currentQuestion].answer;
+                                                    let buttonClass = "w-full text-left p-4 rounded-xl border-2 transition-all font-medium ";
+                                                    
+                                                    if (!selectedAnswer) {
+                                                        buttonClass += "border-gray-200 hover:border-indigo-300 hover:bg-indigo-50 text-gray-700 cursor-pointer";
+                                                    } else if (isCorrectAnswer) {
+                                                        buttonClass += "border-green-500 bg-green-50 text-green-800";
+                                                    } else if (isSelected && !isCorrectAnswer) {
+                                                        buttonClass += "border-red-500 bg-red-50 text-red-800";
+                                                    } else {
+                                                        buttonClass += "border-gray-100 bg-gray-50 text-gray-400 opacity-50";
+                                                    }
+
+                                                    return (
+                                                        <button 
+                                                            key={index}
+                                                            disabled={selectedAnswer !== null}
+                                                            onClick={() => {
+                                                                setSelectedAnswer(option);
+                                                                if (option === quizQuestions[currentQuestion].answer) {
+                                                                    setScore(score + 1);
+                                                                }
+                                                            }}
+                                                            className={buttonClass}
+                                                        >
+                                                            {option}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            {selectedAnswer && (
+                                                <div className={`p-4 rounded-xl mb-6 fade-in ${selectedAnswer === quizQuestions[currentQuestion].answer ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                                    <p className="font-bold mb-1">
+                                                        {selectedAnswer === quizQuestions[currentQuestion].answer ? '✅ Helyes válasz!' : '❌ Helytelen válasz.'}
+                                                    </p>
+                                                    <p className="text-sm">
+                                                        {quizQuestions[currentQuestion].explanation}
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            {selectedAnswer && (
+                                                <button 
+                                                    onClick={() => {
+                                                        const nextQ = currentQuestion + 1;
+                                                        if (nextQ < quizQuestions.length) {
+                                                            setCurrentQuestion(nextQ);
+                                                            setSelectedAnswer(null);
+                                                        } else {
+                                                            setShowScore(true);
+                                                        }
+                                                    }}
+                                                    className="w-full bg-indigo-600 text-white p-4 rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-sm"
+                                                >
+                                                    {currentQuestion + 1 === quizQuestions.length ? 'Eredmény megtekintése' : 'Következő kérdés'}
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="bg-gray-900 text-gray-400 py-8 text-center mt-auto">
+                        <div className="max-w-3xl mx-auto px-4">
+                            <ShieldCheckIcon className="mx-auto h-8 w-8 text-emerald-500 mb-3" />
+                            <p className="text-sm mb-2">
+                                Az oldalon található információk a feltöltött dokumentumokból (Nébih, Egészségvonal, PhD értekezés, Szupermenta) származnak. 
+                            </p>
+                            <p className="text-xs text-gray-500">
+                                <strong>Jogi nyilatkozat:</strong> A tartalom tájékoztató jellegű, és nem helyettesíti az orvosi vagy dietetikusi tanácsadást.
+                            </p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
